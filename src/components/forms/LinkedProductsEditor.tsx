@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useMortgageStore, useResults } from '../../store/mortgage-store';
 import type { LinkedProductKind } from '../../types';
 import { LIMITS, LINKED_PRODUCT_PRESETS } from '../../utils/constants';
+import { productYears } from '../../utils/defaults';
 import { formatEuro, formatNumber } from '../../utils/format';
 import { InfoTip } from '../ui/InfoTip';
 import { NumberField } from '../ui/NumberField';
@@ -84,7 +85,7 @@ export const LinkedProductsEditor = () => {
                 </div>
                 {v && (
                   <p className={`mt-2 text-sm ${pays ? 'text-ok' : 'text-warn'}`}>
-                    {pays ? 'Compensa' : 'No compensa'}: ahorra {formatEuro(v.saved)} de intereses y cuesta {formatEuro(v.cost)} en {termYears} años
+                    {pays ? 'Compensa' : 'No compensa'}: ahorra {formatEuro(v.saved)} de intereses y cuesta {formatEuro(v.cost)} en {productYears(p, termYears)} años
                     ({v.net >= 0 ? `ganas ${formatEuro(v.net)}` : `pierdes ${formatEuro(-v.net)}`}).
                   </p>
                 )}
