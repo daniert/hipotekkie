@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { selectInputs, useMortgageStore } from '../../store/mortgage-store';
+import { PrintOffers } from './PrintOffers';
 import { MAX_EXPORT_CHARS, MAX_HOMES, MAX_OFFERS, buildHomeShareUrl, exportHomes, parseExport } from '../../utils/scenarios';
 
 /** "⋯" menu built on <details>: closes after picking an item or clicking outside. */
@@ -83,6 +84,8 @@ export const ScenariosBar = () => {
   const [note, setNote] = useState('');
   const [renaming, setRenaming] = useState<string | null>(null); // 'home' or an offer id
   const homeSelect = useId();
+  const [printing, setPrinting] = useState(false);
+  const stopPrinting = useCallback(() => setPrinting(false), []);
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([exportHomes(homes)], { type: 'application/json' }));
@@ -161,6 +164,7 @@ export const ScenariosBar = () => {
               {home && <MenuItem onClick={() => { close(); setRenaming('home'); }}>Cambiar nombre</MenuItem>}
               {home && <MenuItem onClick={() => { close(); actions.duplicateHome(home.id); }} disabled={homes.length >= MAX_HOMES}>Duplicar</MenuItem>}
               {home && <MenuItem onClick={() => { close(); void shareHome(); }}>Copiar enlace para compartir</MenuItem>}
+              {home && <MenuItem onClick={() => { close(); setPrinting(true); }}>Imprimir ofertas (PDF)</MenuItem>}
               <MenuItem onClick={() => { close(); download(); }}>Exportar todas (JSON)</MenuItem>
               <MenuItem onClick={() => { close(); fileRef.current?.click(); }}>Importar</MenuItem>
               {home && (
@@ -172,6 +176,7 @@ export const ScenariosBar = () => {
           )}
         </Menu>
         {fileInput}
+        {printing && home && <PrintOffers shared={selectInputs(useMortgageStore.getState())} home={home} onDone={stopPrinting} />}
       </div>
 
       {home ? (

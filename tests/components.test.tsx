@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../src/App';
 import { InfoTip } from '../src/components/ui/InfoTip';
@@ -101,5 +101,25 @@ describe('App', () => {
     render(<App />);
     expect(screen.getAllByText('(no oficial)').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'Avisar de un error' }).getAttribute('href')).toContain('/issues');
+  });
+});
+
+describe('Offers printout', () => {
+  it('prints every offer of the home on its own sheet, then clears them', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+    render(<App />);
+    act(() => {
+      useMortgageStore.getState().addHome();
+      useMortgageStore.getState().addOffer();
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Imprimir ofertas (PDF)', hidden: true }));
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+    const sheets = document.querySelectorAll('.print-sheet');
+    expect([...sheets].map(s => s.querySelector('h2')?.textContent)).toEqual(['Oferta 1', 'Oferta 2']);
+    expect(sheets[0].textContent).toContain('Notas de la negociación');
+    expect(sheets[0].textContent).not.toMatch(/página|\d+ de \d+/i);
+    act(() => { window.dispatchEvent(new Event('afterprint')); });
+    expect(document.querySelector('.print-root')).toBeNull();
+    print.mockRestore();
   });
 });

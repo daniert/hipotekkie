@@ -63,3 +63,17 @@ test('renombrar y borrar desde los menús', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Borrar oferta' }).click();
   await expect(page.getByRole('button', { name: 'Oferta 2' })).toHaveCount(0);
 });
+
+test('imprime cada oferta en su propia hoja, sin números de página', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes('mobile'), 'PDF output is the same on every viewport');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.getByRole('button', { name: 'Guardar esta simulación' }).click();
+  await page.getByRole('button', { name: '+ Oferta' }).click();
+  await page.getByRole('button', { name: '+ Oferta' }).click();
+  await page.getByLabel('Más acciones de viviendas').click();
+  await page.getByRole('menuitem', { name: 'Imprimir ofertas (PDF)' }).click();
+  await expect(page.locator('.print-sheet')).toHaveCount(3);
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ preferCSSPageSize: true, path: process.env.PRINT_OUT });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)).toHaveLength(3);
+});

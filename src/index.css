@@ -238,3 +238,31 @@
     @apply list-disc space-y-1 pl-5;
   }
 }
+
+/* Offers printout (PrintOffers): only the sheets, one offer per page. Zero page margin hides the
+   browser's header and footer, so pages carry no numbers; the sheet's own padding is the margin. */
+.print-root {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body:has(.print-root) > :not(.print-root) {
+    display: none !important;
+  }
+  body:has(.print-root) {
+    background: #fff;
+  }
+  .print-root {
+    display: block;
+  }
+  .print-sheet {
+    padding: 14mm 16mm;
+    break-after: page;
+  }
+  .print-sheet:last-child {
+    break-after: auto;
+  }
+}
