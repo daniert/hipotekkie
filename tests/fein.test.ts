@@ -83,3 +83,63 @@ describe('linked products with costs, single premium and duration', () => {
     expect(d.products).toEqual([{ kind: 'payroll', name: 'Nómina domiciliada', rateReduction: 0.25 }]);
   });
 });
+
+describe('bank FEIN with a product table and an introductory rate', () => {
+  // Synthetic text shaped like a real bank FEIN (not a copy of one).
+  const text =
+    'FICHA EUROPEA DE INFORMACIÓN NORMALIZADA. Prestamista: Banco Ejemplo. Importe y moneda del préstamo por conceder: 180.000,00 EUR. ' +
+    'Duración del préstamo: 360 meses. Clase de tipo de interés aplicable: Fijo Bonificable. ' +
+    'Los porcentajes se aplicarán sobre el menor de: valor de tasación o precio de compra. Ejemplo: con una tasación de 150.000 € y un precio de compra de 100.000 €, el máximo sería 60.000 € (60% sobre el precio de compra). 3. TIPO DE INTERÉS ' +
+    'La TAE aplicable a su préstamo es 3,50%. El tipo de interés fijo del 2,0000% los 12 primeros meses y el tipo de interés fijo de 3,0000%, a partir de los 12 primeros meses. ' +
+    'Comisión apertura: mín 0,00 EUR (0,0000% calculado sobre el importe). Reducción a Euribor - 0,10% durante la carencia. ' +
+    '2.2.- Listado de Productos para obtener la reducción máxima del 1,0000% del tipo de interés mediante una bonificación: PRODUCTOS Tramos Bonificación (Máximo 1,00%) Coste anual ' +
+    'Ingresos recurrentes iguales o superiores a 600 € 0,20% Una de las opciones: ingreso de 2.500 € al mes o seguro de pagos protegidos 0,40% 4.000,00 € ' +
+    'Seguro de vida comercializado por la ENTIDAD que cubra el 100% del saldo 0,25% 500,00 € Seguro hogar asociado a la Hipoteca 0,20% 400,00 € ' +
+    'Tarjeta de crédito: 24 compras al año 0,15% 40,00 € al año';
+  const d = parseFeinText(text);
+
+  it('reads the main figures without taking the worked example as the price', () => {
+    expect(d).toMatchObject({ loanAmount: 180000, termYears: 30, interestType: 'fixed', interestRate: 3, apr: 3.5, openingCommission: 0 });
+    expect(d.propertyPrice).toBeUndefined();
+    expect(d.euribor).toBeUndefined();
+  });
+
+  it('reads each table row with its bonus and yearly cost', () => {
+    expect(d.products).toEqual([
+      { kind: 'payroll', name: 'Nómina domiciliada', rateReduction: 0.2 },
+      { kind: 'lifeInsurance', name: 'Seguro de vida del banco', rateReduction: 0.25, annualCost: 500 },
+      { kind: 'homeInsurance', name: 'Seguro de hogar del banco', rateReduction: 0.2, annualCost: 400 },
+      { kind: 'card', name: 'Tarjeta con uso mínimo', rateReduction: 0.15, annualCost: 40 },
+    ]);
+  });
+});
+
+describe('representative examples published by banks (FIPRE style)', () => {
+  // Synthetic texts with the wording seen in public bank documents.
+  it('reads the example data, not the maximum term nor the valuation scenario', () => {
+    const d = parseFeinText(
+      'Caja Rural de Ejemplo, S.C.C. Supuesto un valor del inmueble de 187.500 Euros, el importe máximo sería de 150.000 Euros. ' +
+        'Plazo de amortización: se establece un plazo máximo de 30 años. Ejemplo representativo: DATOS INICIALES: o Importe : 150.000 € . ' +
+        'o Plazo : 25 años (300 cuotas). o Tipo de interés fijo : 3,35%. o TAE Variable sin productos opcionales : 4.114%',
+    );
+    expect(d).toMatchObject({ bank: 'Caja Rural de Ejemplo', loanAmount: 150000, termYears: 25, interestRate: 3.35, apr: 4.114 });
+    expect(d.propertyPrice).toBeUndefined();
+  });
+
+  it('prefers the loan duration to other financed terms', () => {
+    const d = parseFeinText('(i) importe 150.000 euros; (ii) duración máxima 25 años; (iii) comisión de apertura 0 %. Alarma: plazo: 48 meses; TIN 0 % TAE 0 %.');
+    expect(d).toMatchObject({ loanAmount: 150000, termYears: 25, openingCommission: 0 });
+    expect(d.apr).toBeUndefined();
+  });
+
+  it('reads bonuses in points with a decimal point', () => {
+    const { products } = parseFeinText(
+      'Productos que ofrecen bonificación: • Seguro de vida , bonificación de 0.50 puntos porcentuales. • Seguro del Hogar , bonificación de 0.25 puntos porcentuales.',
+    );
+    expect(products).toEqual([
+      { kind: 'lifeInsurance', name: 'Seguro de vida del banco', rateReduction: 0.5 },
+      { kind: 'homeInsurance', name: 'Seguro de hogar del banco', rateReduction: 0.25 },
+    ]);
+  });
+});
+

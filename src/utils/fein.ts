@@ -37,18 +37,21 @@ export interface FeinData {
 export const parseEsNumber = (s: string) => Number(s.replace(/\s/g, '').replace(/\./g, '').replace(',', '.'));
 
 const AMOUNT = String.raw`(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:€|euros|EUR)`;
-const PERCENT = String.raw`(-?\d{1,2}(?:,\d{1,4})?)\s*%`;
+// Some banks write decimals with a point ("4.114%", "0.50 puntos"); a percentage never has thousands.
+const PERCENT = String.raw`(-?\d{1,2}(?:[.,]\d{1,4})?)\s*%`;
+/** "2,60" or "2.60" → 2.6 */
+const parsePercent = (s: string) => Number(s.replace(',', '.'));
 const GAP = String.raw`[^\d%€]{0,90}?`;
 
 function find(text: string, labels: string, value: string): string | undefined {
   return new RegExp(`(?:${labels})${GAP}${value}`, 'i').exec(text)?.[1];
 }
 
-const BANKS = /\b(Banco Santander|Santander|BBVA|CaixaBank|Banco Sabadell|Sabadell|Bankinter|ING|Unicaja|Abanca|Ibercaja|Kutxabank|Cajamar|Openbank|EVO Banco|MyInvestor|Deutsche Bank|Caja Rural[\w ]*|Laboral Kutxa|Banca March|Targobank|UCI)\b/i;
+const BANKS = /\b(Banco Santander|Santander|BBVA|CaixaBank|Banco Sabadell|Sabadell|Bankinter|ING|Unicaja|Abanca|Ibercaja|Kutxabank|Cajamar|Openbank|EVO Banco|MyInvestor|Deutsche Bank|Caja Rural(?: de [A-ZÁÉÍÓÚ][a-záéíóúñ]+)?|Cajasiete|Caja de Ingenieros|Globalcaja|Eurocaja Rural|Triodos|Arquia|Laboral Kutxa|Banca March|Targobank|UCI)\b/i;
 
 const PRODUCT_WORDS: [LinkedProductKind, RegExp, string][] = [
   ['payroll', /n[óo]mina|ingresos/i, 'Nómina domiciliada'],
-  ['homeInsurance', /seguro (?:de )?hogar|multirriesgo/i, 'Seguro de hogar del banco'],
+  ['homeInsurance', /seguro (?:del? )?hogar|multirriesgo/i, 'Seguro de hogar del banco'],
   ['lifeInsurance', /seguro (?:de )?vida/i, 'Seguro de vida del banco'],
   ['card', /tarjeta/i, 'Tarjeta con uso mínimo'],
   ['pensionPlan', /plan(?:es)? de pensiones|aportaci[oó]n/i, 'Plan de pensiones'],
@@ -56,19 +59,33 @@ const PRODUCT_WORDS: [LinkedProductKind, RegExp, string][] = [
 ];
 
 export function parseFeinText(raw: string): FeinData {
-  const text = raw.replace(/\s+/g, ' ');
+  // Worked examples ("Ejemplo: … precio de compra de 100.000 € …") are not the offer.
+  const text = raw.replace(/\s+/g, ' ').replace(/(?:Ejemplo\s*:|Supuesto (?:un|una)\b).{0,400}?\.\s/gi, ' ');
   const num = (v?: string) => (v === undefined ? undefined : parseEsNumber(v));
+  const pct = (v?: string) => (v === undefined ? undefined : parsePercent(v));
   const data: FeinData = { products: [] };
 
   // Known bank names first; otherwise the lender named in the template ("Prestamista: …").
   data.bank =
     BANKS.exec(text)?.[1] ??
     /(?:[Ee]ntidad )?[Pp]restamista\s*:\s*((?:(?!Precio|Importe|Domicilio|Duraci|Valor)[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*\s?){1,4})/.exec(text)?.[1]?.trim();
-  data.loanAmount = num(find(text, String.raw`importe (?:total |y moneda )?(?:del )?(?:pr[ée]stamo|cr[ée]dito)(?: que se concede)?|capital (?:del pr[ée]stamo|prestado)`, AMOUNT));
+  data.loanAmount = num(find(text, String.raw`importe (?:total |y moneda )?(?:del )?(?:pr[ée]stamo|cr[ée]dito)(?: que se concede)?|capital (?:del pr[ée]stamo|prestado)`, AMOUNT)) ??
+    // Representative examples: "Importe : 150.000 €", "(i) importe 150.000 euros".
+    num(new RegExp(String.raw`\bimporte\s*:?\s*${AMOUNT}`, 'i').exec(text)?.[1]);
   data.propertyPrice = num(find(text, String.raw`precio (?:de )?(?:compra(?:venta)?|adquisici[oó]n)|valor (?:estimado |de tasaci[oó]n )?(?:del )?(?:bien|inmueble|de la vivienda)`, AMOUNT));
 
-  const term = new RegExp(String.raw`(?:duraci[oó]n|plazo)(?: del pr[ée]stamo)?${GAP}(\d{1,3})\s*(años|meses)`, 'i').exec(text);
-  if (term?.[1]) data.termYears = term[2]?.toLowerCase() === 'meses' ? Math.round(Number(term[1]) / 12) : Number(term[1]);
+  // The loan's own term first; a bare "plazo" is often a maximum or a deadline ("plazo máximo de 30 años").
+  const term = [
+    String.raw`(?:duraci[oó]n|plazo) del pr[ée]stamo(?: es de)?\s*:?\s*(\d{1,3})\s*(años|meses)`,
+    String.raw`duraci[oó]n${GAP}(\d{1,3})\s*(años|meses)`,
+    String.raw`\bplazo\s*:\s*(\d{1,3})\s*(años|meses)`,
+    String.raw`plazo(?! m[áa]xim)${GAP}(\d{1,3})\s*(años|meses)`,
+  ]
+    .map(re => new RegExp(re, 'i').exec(text))
+    .find(Boolean);
+  const termValue = term?.[1];
+  const termUnit = term?.[2];
+  if (termValue) data.termYears = termUnit?.toLowerCase() === 'meses' ? Math.round(Number(termValue) / 12) : Number(termValue);
 
   // Official template: "Clase de tipo de interés aplicable: fijo / variable / mixto".
   const kind = /clase de tipo de inter[eé]s(?: aplicable)?\W{0,5}(fijo|variable|mixto)/i.exec(text)?.[1]?.toLowerCase();
@@ -77,29 +94,48 @@ export function parseFeinText(raw: string): FeinData {
   else if (/tipo (?:de inter[eé]s )?variable|inter[eé]s variable/i.test(text)) data.interestType = 'variable';
   else if (/tipo (?:de inter[eé]s )?fijo|inter[eé]s fijo/i.test(text)) data.interestType = 'fixed';
 
-  data.interestRate = num(find(text, String.raw`\bTIN\b|tipo (?:de )?inter[eé]s (?:deudor |nominal |fijo |inicial )*(?:anual )?`, PERCENT));
-  data.spread = num(find(text, 'diferencial', PERCENT));
+  // An introductory rate ("fijo del 2,60 % los 12 primeros meses y … fijo de 3,60 %, a partir…"): keep the rate for the rest of the term.
+  const stepped = new RegExp(String.raw`${PERCENT}\s*(?:los|durante los)\s+\d{1,2}\s+primeros\s+(?:meses|años)[^%]{0,60}?${PERCENT}`, 'i').exec(text)?.[2];
+  data.interestRate = pct(stepped) ?? pct(find(text, String.raw`\bTIN\b|tipo (?:de )?inter[eé]s (?:deudor |nominal |fijo |inicial )*(?:anual )?`, PERCENT));
+  const indexed = data.interestType !== 'fixed';
+  data.spread = indexed ? pct(find(text, 'diferencial', PERCENT)) : undefined;
   // The Euribor value, not the spread that often follows it ("Euríbor + diferencial 0,75 %").
-  data.euribor = num(
+  data.euribor = !indexed ? undefined : pct(
     find(text, String.raw`eur[ií]bor(?: a (?:12 meses|un año))? (?:vigente|actual|de referencia|publicado)`, PERCENT) ??
       new RegExp(String.raw`eur[ií]bor(?: a (?:12 meses|un año))?[^\d%€+]{0,40}?${PERCENT}`, 'i').exec(text)?.[1],
   );
-  data.apr = num(find(text, String.raw`\bTAE(?:\s*variable)?\b|tasa anual equivalente`, PERCENT));
+  data.apr = pct(find(text, String.raw`\bTAE(?:\s*variable)?\b|tasa anual equivalente`, PERCENT));
   const fixed = /(?:primeros|durante(?: los)?)\s+(\d{1,2})\s+(?:primeros\s+)?años/i.exec(text);
   if (data.interestType === 'mixed' && fixed?.[1]) data.fixedYears = Number(fixed[1]);
 
-  const commissionPct = num(find(text, String.raw`comisi[oó]n de apertura`, PERCENT));
-  const commissionEur = num(find(text, String.raw`comisi[oó]n de apertura`, AMOUNT));
+  const commissionPct = pct(find(text, String.raw`comisi[oó]n (?:de )?apertura`, PERCENT));
+  const commissionEur = num(find(text, String.raw`comisi[oó]n (?:de )?apertura`, AMOUNT));
   if (commissionPct !== undefined) data.openingCommission = commissionPct;
   else if (commissionEur !== undefined && data.loanAmount) data.openingCommission = Math.round((commissionEur / data.loanAmount) * 10000) / 100;
 
+  // Linked products laid out as a table ("… Seguro de vida … 0,25% 535,26 €"): each bonus closes a row and its yearly cost follows it.
+  const table = /listado de productos.{0,200}?bonificaci/i.exec(text);
+  if (table) {
+    const rows = text.slice(table.index, table.index + 8000);
+    const cell = new RegExp(String.raw`(\d,\d{1,4})\s*%(?:\s*${AMOUNT})?`, 'gi');
+    let start = 0;
+    for (const m of rows.matchAll(cell)) {
+      const label = rows.slice(start, m.index);
+      start = m.index + m[0].length;
+      const product = PRODUCT_WORDS.find(([, re]) => re.test(label));
+      const rateReduction = parsePercent(m[1] ?? '');
+      if (!product || !(rateReduction > 0 && rateReduction <= 2) || data.products.some(p => p.kind === product[0])) continue;
+      data.products.push({ kind: product[0], name: product[2], rateReduction, ...(m[2] !== undefined && { annualCost: parseEsNumber(m[2]) }) });
+    }
+  }
+
   // Linked products, sentence by sentence: "Seguro de hogar: bonificación de 0,15 %, prima anual de 280 €."
-  if (/bonific/i.test(text)) {
-    for (const sentence of raw.replace(/\s+/g, ' ').split(/;|\.\s+(?=[A-ZÁÉÍÓÚÑ\d])/)) {
+  if (!data.products.length && /bonific/i.test(text)) {
+    for (const sentence of raw.replace(/\s+/g, ' ').split(/;|•|\.\s+(?=[A-ZÁÉÍÓÚÑ\d])/)) {
       const product = PRODUCT_WORDS.find(([, re]) => re.test(sentence));
-      const rate = /(\d,\d{1,3}|0)\s*%/.exec(sentence)?.[1];
+      const rate = /(\d[,.]\d{1,3}|0)\s*(?:%|puntos)/.exec(sentence)?.[1];
       if (!product || rate === undefined || data.products.some(p => p.kind === product[0])) continue;
-      const rateReduction = parseEsNumber(rate);
+      const rateReduction = parsePercent(rate);
       if (!(rateReduction > 0 && rateReduction <= 2)) continue;
       const upfront = new RegExp(String.raw`prima [úu]nica(?: de)?\s*${AMOUNT}`, 'i').exec(sentence)?.[1];
       const annual = new RegExp(String.raw`(?:prima|coste|cuota|aportaci[oó]n)(?! [úu]nica)(?: anual)?(?: de)?\s*${AMOUNT}`, 'i').exec(sentence)?.[1];
@@ -120,10 +156,11 @@ export function parseFeinText(raw: string): FeinData {
   data.loanAmount = sane(data.loanAmount, 1000, 10_000_000);
   data.propertyPrice = sane(data.propertyPrice, 1000, 50_000_000);
   data.termYears = sane(data.termYears, 1, 50);
-  data.interestRate = sane(data.interestRate, 0, 20);
+  // A 0 % TIN or TAE is a promotional financing of something else, not the loan.
+  data.interestRate = sane(data.interestRate, 0.01, 20);
   data.spread = sane(data.spread, 0, 10);
   data.euribor = sane(data.euribor, -2, 10);
-  data.apr = sane(data.apr, 0, 25);
+  data.apr = sane(data.apr, 0.01, 25);
   data.openingCommission = sane(data.openingCommission, 0, 5);
   data.fixedYears = sane(data.fixedYears, 1, 40);
   return data;
