@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Single-colour silhouette for monochrome icons (notifications, shortcuts, Safari pinned tab). -->
+  <path fill-rule="evenodd" fill="#000" d="M256 92 100 220v178a26 26 0 0 0 26 26h260a26 26 0 0 0 26-26V220l-38-31v-61a8 8 0 0 0-8-8h-28a8 8 0 0 0-8 8v29zM210 246a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm92 84a30 30 0 1 0 0 60 30 30 0 0 0 0-60zm-15-90a16 16 0 0 0-22 4l-80 114a16 16 0 1 0 26 18l80-114a16 16 0 0 0-4-22z"/>
+</svg>

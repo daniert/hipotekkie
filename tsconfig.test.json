@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    // Tests index known fixtures; app code keeps noUncheckedIndexedAccess
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["tests", "e2e", "e2e-pwa", "playwright.config.ts", "playwright.pwa.config.ts", "src/vite-env.d.ts"]
+}

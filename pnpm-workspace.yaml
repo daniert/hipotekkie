@@ -1,0 +1,4 @@
+# pnpm settings for this single-package project.
+overrides:
+  # workbox-build (via vite-plugin-pwa) pins a glob with known advisories.
+  workbox-build>glob: ^15.0.3

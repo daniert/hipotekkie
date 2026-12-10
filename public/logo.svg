@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Hipotekkie</title>
+  <!-- Teal tile with a white house whose door is a percent sign: a home and its interest rate. -->
+  <rect width="512" height="512" rx="128" fill="#0f6b63"/>
+  <rect x="330" y="120" width="44" height="76" rx="8" fill="#fff"/>
+  <path d="M256 92 100 220v178a26 26 0 0 0 26 26h260a26 26 0 0 0 26-26V220z" fill="#fff"/>
+  <g fill="#0f6b63">
+    <circle cx="210" cy="276" r="30"/>
+    <circle cx="302" cy="360" r="30"/>
+    <rect x="240" y="236" width="32" height="164" rx="16" transform="rotate(35 256 318)"/>
+  </g>
+</svg>

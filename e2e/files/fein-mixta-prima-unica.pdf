@@ -1,0 +1,45 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 660 >>
+stream
+BT /F1 10 Tf 40 800 Td 15 TL
+(FICHA EUROPEA DE INFORMACIÓN NORMALIZADA \(FEIN\)) '
+(DOCUMENTO DE PRUEBA - ENTIDAD Y DATOS INVENTADOS) '
+(Prestamista: Banco de Pruebas.) '
+(Precio de adquisición: 320.000,00 euros.) '
+(Importe del préstamo: 256.000,00 euros.) '
+(Plazo: 30 años.) '
+(Tipo de interés mixto: durante los 10 primeros años TIN 2,10 %;) '
+(después Euríbor a 12 meses más un diferencial de 0,65 %. Euríbor vigente 2,45 %.) '
+(TAE variable: 2,92 %.) '
+(Sin comisión de apertura: 0,00 %.) '
+(Seguro de vida de prima única: bonificación de 0,30 % durante 6 años, prima única de 3.200,00 euros.) '
+(Domiciliación de la nómina: bonificación de 0,25 %.) '
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000952 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1049
+%%EOF
