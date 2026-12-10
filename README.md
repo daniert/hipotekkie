@@ -126,7 +126,7 @@ src/
 tests/              # tests unitarios y de componentes (Vitest)
 e2e/                # tests end-to-end por funcionalidad (Playwright)
 public/             # logo, favicon, iconos de la PWA, capturas, imagen para redes (og-image.png) y 404.html
-docs/screenshots/   # capturas de este README
+docs/screenshots/   # capturas de este README (node scripts/screenshots.mjs <url>)
 ```
 
 ### Stack
