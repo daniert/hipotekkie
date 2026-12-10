@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { selectInputs, selectResults, useMortgageStore, useResults } from '../src/store/mortgage-store';
+import { useViewStore } from '../src/store/view-store';
 import type { SavedHome } from '../src/utils/scenarios';
 import { DEFAULT_VALUES, LIMITS } from '../src/utils/constants';
 
@@ -92,6 +93,21 @@ describe('actions', () => {
     expect(state().personalData.applicants).toHaveLength(1);
   });
 
+  it('applies and removes a benefit without duplicates', () => {
+    state().toggleBenefit('mad-large', true);
+    state().toggleBenefit('mad-large', true);
+    expect(state().personalData.appliedBenefits).toEqual(['mad-large']);
+    state().toggleBenefit('mad-large', false);
+    expect(state().personalData.appliedBenefits).toEqual([]);
+  });
+
+  it('remembers the layout preference', () => {
+    useViewStore.getState().setView('all');
+    expect(useViewStore.getState().view).toBe('all');
+    expect(localStorage.getItem('hipotekkie-view')).toContain('"all"');
+    useViewStore.getState().setView('tabs');
+  });
+
   it('sets and clears own costs', () => {
     state().setCostOverride('notaryFees', 900);
     expect(state().costOverrides).toEqual({ notaryFees: 900 });
@@ -162,6 +178,14 @@ describe('linked products', () => {
   });
 });
 
+describe('corrupt storage', () => {
+  it('ignores saved state that is not an object', async () => {
+    state().setMortgageData({ termYears: 20 });
+    await rehydrate(JSON.stringify({ state: 5, version: 0 }));
+    expect(state().mortgageData.termYears).toBe(20);
+  });
+});
+
 describe('homes and offers', () => {
   it('saves the live simulation as a home and keeps it in sync', () => {
     state().addHome();
@@ -214,6 +238,36 @@ describe('homes and offers', () => {
     expect(state().homes[0].offers).toHaveLength(1);
   });
 
+  it('renames and deletes offers, falling back to the first one', () => {
+    state().addHome();
+    state().addOffer();
+    const [first, second] = state().homes[0].offers;
+    state().renameOffer(second.id, 'Banco X'.padEnd(80, '!'));
+    expect(state().homes[0].offers[1].name).toHaveLength(60);
+    state().deleteOffer(second.id);
+    expect(state().homes[0].offers.map(o => o.id)).toEqual([first.id]);
+    expect(state().activeOfferId).toBe(first.id);
+  });
+
+  it('keeps the active offer when deleting another one', () => {
+    state().addHome();
+    state().addOffer();
+    const [first, second] = state().homes[0].offers;
+    state().deleteOffer(first.id);
+    expect(state().activeOfferId).toBe(second.id);
+  });
+
+  it('caps offers and ignores offer actions without an active home', () => {
+    state().addOffer();
+    state().deleteOffer('missing');
+    state().selectOffer('missing');
+    state().selectHome('missing');
+    expect(state().homes).toEqual([]);
+    state().addHome();
+    for (let i = 0; i < 12; i++) state().addOffer();
+    expect(state().homes[0].offers).toHaveLength(10);
+  });
+
   it('persists homes and restores the active one', async () => {
     state().addHome();
     state().renameHome(state().homes[0].id, 'Casa');
@@ -249,6 +303,50 @@ describe('homes and offers', () => {
     const offers = state().homes[0].offers;
     expect(offers.map(o => o.name)).toEqual(['Oferta 1', 'Oferta 1 (copia)']);
     expect(state().activeOfferId).toBe(offers[1].id);
+  });
+
+  it('caps homes and ignores unknown ids', () => {
+    for (let i = 0; i < 22; i++) state().addHome();
+    expect(state().homes).toHaveLength(20);
+    const first = state().homes[0].id;
+    state().duplicateHome(first);
+    state().duplicateHome('missing');
+    expect(state().homes).toHaveLength(20);
+    state().renameHome(first, 'Ático');
+    state().deleteHome(state().homes[1].id);
+    expect(state().homes.map(h => h.name).slice(0, 2)).toEqual(['Ático', 'Vivienda 3']);
+    expect(state().activeHomeId).toBe(state().homes[18].id);
+  });
+
+  it('edits offers only in the active home', () => {
+    state().addHome();
+    state().addHome();
+    state().addOffer();
+    const other = state().homes[0].offers;
+    state().deleteOffer(state().activeOfferId ?? '');
+    expect(state().homes[0].offers).toEqual(other);
+    expect(state().homes[1].offers).toHaveLength(1);
+  });
+
+  it('imports offers only when there is room in an active home', () => {
+    const backup = (): SavedHome[] => JSON.parse(JSON.stringify(state().homes)) as SavedHome[];
+    expect(state().importOffers([])).toBe(0);
+    state().addHome();
+    state().addHome();
+    state().renameOffer(state().activeOfferId ?? '', 'Banco A');
+    const source = backup().slice(1).map(h => ({ ...h, offers: h.offers.map(o => ({ ...o, name: 'Banco B' })) }));
+    expect(state().importOffers(source)).toBe(1);
+    expect(state().homes[1].offers.map(o => o.name)).toEqual(['Banco A', 'Banco B']);
+    expect(state().homes[0].offers).toHaveLength(1);
+    for (let i = 0; i < 10; i++) state().addOffer();
+    expect(state().importOffers(source)).toBe(0);
+  });
+
+  it('a full backup with homes opens the first one', () => {
+    state().addHome();
+    const homes = JSON.parse(JSON.stringify(state().homes)) as SavedHome[];
+    state().restoreAll(selectInputs(state()), homes);
+    expect(state().activeHomeId).toBe(homes[0].id);
   });
 
   it('a full backup replaces every input and home', () => {
