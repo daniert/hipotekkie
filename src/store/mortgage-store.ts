@@ -55,6 +55,10 @@ interface MortgageActions {
   selectOffer: (id: string) => void;
   /** Adds homes from untrusted data (an imported file or a shared link). */
   importHomes: (raw: unknown) => number;
+  /** Adds the offers of a backup to the active home (up to its limit); returns how many. */
+  importOffers: (homes: SavedHome[]) => number;
+  /** Replaces every input and saved home with a full backup (already sanitised). */
+  restoreAll: (shared: ShareableInputs, homes: SavedHome[]) => void;
   /** Writes the live inputs into the active home and offer (called after every change). */
   syncActive: () => void;
 }
@@ -152,6 +156,23 @@ export const useMortgageStore = create<MortgageStore>()(
         const first = imported[0];
         if (first) get().selectHome(first.id);
         return imported.length;
+      },
+      importOffers: source => {
+        const { homes, activeHomeId } = get();
+        const home = homes.find(h => h.id === activeHomeId);
+        if (!home) return 0;
+        const offers = source.flatMap(h => h.offers).slice(0, MAX_OFFERS - home.offers.length)
+          .map(o => ({ ...o, id: newScenarioId('o'), name: home.offers.some(x => x.name === o.name) ? `${o.name} (copia)`.slice(0, 60) : o.name }));
+        const first = offers[0];
+        if (!first) return 0;
+        set({ homes: homes.map(h => (h.id === home.id ? { ...h, offers: [...h.offers, ...offers] } : h)) });
+        get().selectOffer(first.id);
+        return offers.length;
+      },
+      restoreAll: (shared, homes) => {
+        set({ ...stateFrom(shared), homes, activeHomeId: null, activeOfferId: null });
+        const first = homes[0];
+        if (first) get().selectHome(first.id);
       },
       syncActive: () => {
         const { homes, activeHomeId, activeOfferId } = get();

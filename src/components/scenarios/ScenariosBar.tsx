@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { selectInputs, useMortgageStore } from '../../store/mortgage-store';
 import { PrintOffers } from './PrintOffers';
-import { MAX_EXPORT_CHARS, MAX_HOMES, MAX_OFFERS, buildHomeShareUrl, exportHomes, parseExport } from '../../utils/scenarios';
+import { MAX_EXPORT_CHARS, MAX_HOMES, MAX_OFFERS, backupFileName, buildHomeShareUrl, exportBackup, parseBackup, type BackupScope, type SavedHome } from '../../utils/scenarios';
 
 /** "⋯" menu built on <details>: closes after picking an item or clicking outside. */
 const Menu = ({ label, children }: { label: string; children: (close: () => void) => ReactNode }) => {
@@ -41,7 +41,7 @@ const Menu = ({ label, children }: { label: string; children: (close: () => void
   );
 };
 
-const MenuItem = ({ onClick, danger, disabled, children }: { onClick: () => void; danger?: boolean; disabled?: boolean; children: ReactNode }) => (
+const MenuItem = ({ onClick, danger, disabled, hint, children }: { onClick: () => void; danger?: boolean; disabled?: boolean; hint?: string; children: ReactNode }) => (
   <button
     type="button"
     role="menuitem"
@@ -50,7 +50,13 @@ const MenuItem = ({ onClick, danger, disabled, children }: { onClick: () => void
     className={`rounded-lg px-3 py-2 text-left text-sm hover:bg-subtle disabled:opacity-50 ${danger ? 'text-bad' : 'text-fg'}`}
   >
     {children}
+    {hint && <span className="block text-xs text-muted">{hint}</span>}
   </button>
+);
+
+/** Non-interactive heading that groups menu items. */
+const MenuLabel = ({ children }: { children: ReactNode }) => (
+  <p role="presentation" className="mt-1 border-t border-line px-3 pt-2 pb-1 text-xs font-semibold text-muted first:mt-0 first:border-t-0">{children}</p>
 );
 
 /** Inline name editor: Enter or leaving saves, Escape cancels. */
@@ -73,7 +79,7 @@ const NameInput = ({ initial, label, onDone }: { initial: string; label: string;
   );
 };
 
-/** Saved homes, each with its offers: switch, create, rename, duplicate, delete, export, import and share. */
+/** Saved homes, each with its offers: switch, create, rename, duplicate, delete, share, and back up or restore your data. */
 export const ScenariosBar = () => {
   const homes = useMortgageStore(s => s.homes);
   const activeHomeId = useMortgageStore(s => s.activeHomeId);
@@ -87,16 +93,30 @@ export const ScenariosBar = () => {
   const [printing, setPrinting] = useState(false);
   const stopPrinting = useCallback(() => setPrinting(false), []);
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([exportHomes(homes)], { type: 'application/json' }));
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'hipotekkie-viviendas.json' });
+  const download = (scope: BackupScope, saved: SavedHome[], name?: string) => {
+    const text = exportBackup(scope, saved, selectInputs(useMortgageStore.getState()));
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(scope, name) });
     a.click();
     URL.revokeObjectURL(url);
   };
-  const upload = async (file: File) => {
-    const parsed = file.size > MAX_EXPORT_CHARS * 4 ? null : parseExport(await file.text(), selectInputs(useMortgageStore.getState()));
-    const count = parsed ? actions.importHomes(parsed) : 0;
-    setNote(count > 0 ? `${count === 1 ? 'Vivienda importada' : `${count} viviendas importadas`}.` : 'El fichero no es una exportación de Hipotekkie.');
+  const backupAll = () => download('all', homes);
+  const restore = async (file: File) => {
+    const backup = file.size > MAX_EXPORT_CHARS * 4 ? null : parseBackup(await file.text(), selectInputs(useMortgageStore.getState()));
+    if (!backup) return setNote('Ese fichero no es una copia de seguridad de Hipotekkie.');
+    const plural = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
+    if (backup.scope === 'all') {
+      const ok = homes.length === 0 || window.confirm('Esta copia completa sustituye todos tus datos actuales: datos personales, venta, viviendas y ofertas. ¿Restaurarla?');
+      if (!ok) return;
+      actions.restoreAll(backup.shared ?? selectInputs(useMortgageStore.getState()), backup.homes);
+      return setNote(`Copia completa restaurada: tus datos y ${plural(backup.homes.length, 'una vivienda', 'viviendas')}.`);
+    }
+    if (backup.scope === 'offer' && useMortgageStore.getState().activeHomeId) {
+      const n = actions.importOffers(backup.homes);
+      return setNote(n > 0 ? `${plural(n, 'Oferta añadida', 'ofertas añadidas')} a esta vivienda.` : 'Esta vivienda ya tiene el máximo de ofertas.');
+    }
+    const n = actions.importHomes(backup.homes);
+    setNote(n > 0 ? `${plural(n, 'Vivienda añadida', 'viviendas añadidas')} desde la copia.` : `Ya tienes el máximo de ${MAX_HOMES} viviendas.`);
   };
   const shareHome = async () => {
     if (!home) return;
@@ -114,10 +134,10 @@ export const ScenariosBar = () => {
       type="file"
       accept="application/json,.json"
       className="hidden"
-      aria-label="Fichero de viviendas a importar"
+      aria-label="Fichero de copia de seguridad a restaurar"
       onChange={e => {
         const f = e.target.files?.[0];
-        if (f) void upload(f);
+        if (f) void restore(f);
         e.target.value = '';
       }}
     />
@@ -132,7 +152,7 @@ export const ScenariosBar = () => {
         </div>
         <div className="flex gap-2">
           <button type="button" className="btn btn-secondary" onClick={actions.addHome}>Guardar esta simulación</button>
-          <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()}>Importar</button>
+          <button type="button" className="btn btn-ghost" onClick={() => fileRef.current?.click()} title="Recupera tus datos desde un fichero de copia de seguridad">Restaurar copia de seguridad</button>
         </div>
         {fileInput}
         <p role="status" className="w-full text-sm text-ok empty:hidden">{note}</p>
@@ -165,13 +185,15 @@ export const ScenariosBar = () => {
               {home && <MenuItem onClick={() => { close(); actions.duplicateHome(home.id); }} disabled={homes.length >= MAX_HOMES}>Duplicar</MenuItem>}
               {home && <MenuItem onClick={() => { close(); void shareHome(); }}>Copiar enlace para compartir</MenuItem>}
               {home && <MenuItem onClick={() => { close(); setPrinting(true); }}>Imprimir ofertas (PDF)</MenuItem>}
-              <MenuItem onClick={() => { close(); download(); }}>Exportar todas (JSON)</MenuItem>
-              <MenuItem onClick={() => { close(); fileRef.current?.click(); }}>Importar</MenuItem>
               {home && (
                 <MenuItem danger onClick={() => { close(); if (window.confirm(`¿Borrar «${home.name}» y sus ${home.offers.length} ofertas?`)) actions.deleteHome(home.id); }}>
                   Borrar vivienda
                 </MenuItem>
               )}
+              <MenuLabel>Copia de seguridad</MenuLabel>
+              {home && <MenuItem onClick={() => { close(); download('home', [home], home.name); }} hint="Sus datos y todas sus ofertas">Guardar copia de esta vivienda</MenuItem>}
+              <MenuItem onClick={() => { close(); backupAll(); }} hint="Tus datos, la venta y todas las viviendas">Guardar copia de todo</MenuItem>
+              <MenuItem onClick={() => { close(); fileRef.current?.click(); }} hint="Abre un fichero .json guardado antes">Restaurar desde una copia…</MenuItem>
             </>
           )}
         </Menu>
@@ -211,6 +233,13 @@ export const ScenariosBar = () => {
                     <MenuItem danger disabled={home.offers.length <= 1} onClick={() => { close(); actions.deleteOffer(activeOfferId); }}>
                       Borrar oferta{home.offers.length <= 1 ? ' (es la única)' : ''}
                     </MenuItem>
+                    <MenuLabel>Copia de seguridad</MenuLabel>
+                    <MenuItem onClick={() => {
+                      close();
+                      const offer = home.offers.find(o => o.id === activeOfferId);
+                      if (offer) download('offer', [{ ...home, offers: [offer] }], offer.name);
+                    }} hint="Solo las condiciones de este banco">Guardar copia de esta oferta</MenuItem>
+                    <MenuItem onClick={() => { close(); fileRef.current?.click(); }} disabled={home.offers.length >= MAX_OFFERS}>Añadir oferta desde una copia…</MenuItem>
                   </>
                 )}
               </Menu>

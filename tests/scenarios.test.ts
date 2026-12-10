@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildHomeShareUrl, compareOffers, exportHomes, joinInputs, nextName, parseExport, readSharedHome, sanitizeHomes, splitInputs, type SavedHome } from '../src/utils/scenarios';
+import { backupFileName, buildHomeShareUrl, compareOffers, exportBackup, joinInputs, nextName, parseBackup, readSharedHome, sanitizeHomes, splitInputs, type SavedHome } from '../src/utils/scenarios';
 import { inputs, mortgage } from './fixtures';
 
 const shared = inputs();
@@ -37,11 +37,26 @@ describe('compareOffers', () => {
 });
 
 describe('import, export and links', () => {
-  it('exports and parses back', () => {
+  it('backs up and restores each scope', () => {
     const homes = [homeWith(3, 2.5)];
-    expect(parseExport(exportHomes(homes), shared)).toEqual(homes);
-    expect(parseExport('{"foo":1}', shared)).toBeNull();
-    expect(parseExport('not json', shared)).toBeNull();
+    expect(parseBackup(exportBackup('home', homes), shared)).toEqual({ scope: 'home', shared: null, homes });
+    expect(parseBackup(exportBackup('offer', homes), shared)?.scope).toBe('offer');
+    const other = { ...shared, saleData: { ...shared.saleData, salePrice: 123456 } };
+    const all = parseBackup(exportBackup('all', homes, other), shared);
+    expect(all?.scope).toBe('all');
+    expect(all?.shared?.saleData.salePrice).toBe(123456);
+    expect(parseBackup('{"foo":1}', shared)).toBeNull();
+    expect(parseBackup('not json', shared)).toBeNull();
+  });
+  it('version 1 files (homes only) restore as homes', () => {
+    const homes = [homeWith(3)];
+    expect(parseBackup(JSON.stringify({ app: 'hipotekkie', version: 1, homes }), shared)).toEqual({ scope: 'home', shared: null, homes });
+  });
+  it('names backup files by scope, name and date', () => {
+    const date = new Date('2026-12-10T12:00:00Z');
+    expect(backupFileName('all', '', date)).toBe('hipotekkie-copia-completa-2026-12-10.json');
+    expect(backupFileName('home', 'Piso Cádiz / centro', date)).toBe('hipotekkie-vivienda-piso-cadiz-centro-2026-12-10.json');
+    expect(backupFileName('offer', 'Oferta 1', date)).toBe('hipotekkie-oferta-oferta-1-2026-12-10.json');
   });
   it('sanitises junk and fills missing offers', () => {
     const [home] = sanitizeHomes([{ name: 42, home: { mortgage: { propertyPrice: 'x' } } }], shared);

@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { selectInputs, selectResults, useMortgageStore, useResults } from '../src/store/mortgage-store';
+import type { SavedHome } from '../src/utils/scenarios';
 import { DEFAULT_VALUES, LIMITS } from '../src/utils/constants';
 
 const KEY = 'hipotekkie-v1';
@@ -239,5 +240,23 @@ describe('homes and offers', () => {
     expect(state().homes).toHaveLength(2);
     expect(state().homes[1].id).not.toBe(state().homes[0].id);
     expect(state().importHomes('junk')).toBe(0);
+  });
+
+  it('adds offers from a backup to the active home', () => {
+    state().addHome();
+    const homes = JSON.parse(JSON.stringify(state().homes)) as SavedHome[];
+    expect(state().importOffers(homes)).toBe(1);
+    const offers = state().homes[0].offers;
+    expect(offers.map(o => o.name)).toEqual(['Oferta 1', 'Oferta 1 (copia)']);
+    expect(state().activeOfferId).toBe(offers[1].id);
+  });
+
+  it('a full backup replaces every input and home', () => {
+    state().addHome();
+    const shared = { ...selectInputs(state()), saleData: { ...state().saleData, salePrice: 321000 } };
+    state().restoreAll(shared, []);
+    expect(state().homes).toEqual([]);
+    expect(state().activeHomeId).toBeNull();
+    expect(state().saleData.salePrice).toBe(321000);
   });
 });

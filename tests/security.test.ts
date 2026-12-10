@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeInputs, readSharedInputs, sanitizeInputs, toBase64Url, fromBase64Url, MAX_CODE_LENGTH } from '../src/utils/share';
-import { parseExport, readSharedHome, sanitizeHomes, buildHomeShareUrl } from '../src/utils/scenarios';
+import { parseBackup, readSharedHome, sanitizeHomes, buildHomeShareUrl } from '../src/utils/scenarios';
 import { computeResults } from '../src/utils/results';
 import { defaultInputs } from '../src/utils/defaults';
 import { mergeInputs } from '../src/webmcp';
@@ -101,22 +101,22 @@ describe('hostile inputs', () => {
       app: 'hipotekkie',
       homes: Array.from({ length: 100 }, () => ({ id: 'h'.repeat(10_000), name: 'n'.repeat(10_000), home: { region: '__proto__' }, offers: [{ id: 'o'.repeat(10_000), name: 'x' }] })),
     });
-    const homes = parseExport(text, defaultInputs());
+    const homes = parseBackup(text, defaultInputs())?.homes;
     expect(homes).not.toBeNull();
     for (const h of homes ?? []) {
       expect(h.id.length).toBeLessThanOrEqual(40);
       expect(h.name.length).toBeLessThanOrEqual(60);
       for (const o of h.offers) expect(o.id.length).toBeLessThanOrEqual(40);
     }
-    expect(parseExport('{"app":"hipotekkie","homes":"x"}', defaultInputs())).toEqual([]);
-    expect(parseExport('not json', defaultInputs())).toBeNull();
+    expect(parseBackup('{"app":"hipotekkie","homes":"x"}', defaultInputs())?.homes).toEqual([]);
+    expect(parseBackup('not json', defaultInputs())).toBeNull();
   });
 });
 
 describe('file size limits', () => {
   it('refuses over-long export text', async () => {
     const { MAX_EXPORT_CHARS } = await import('../src/utils/scenarios');
-    expect(parseExport(`{"app":"hipotekkie","homes":[],"pad":"${'x'.repeat(MAX_EXPORT_CHARS)}"}`, defaultInputs())).toBeNull();
+    expect(parseBackup(`{"app":"hipotekkie","homes":[],"pad":"${'x'.repeat(MAX_EXPORT_CHARS)}"}`, defaultInputs())).toBeNull();
   });
 
   it('refuses a huge PDF before loading pdf.js', async () => {

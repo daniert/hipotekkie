@@ -154,23 +154,48 @@ export function compareOffers(shared: ShareableInputs, home: SavedHome): { rows:
   return { rows, best };
 }
 
-/** File format for export/import. */
-export const EXPORT_VERSION = 1;
-export const exportHomes = (homes: SavedHome[]) => JSON.stringify({ app: 'hipotekkie', version: EXPORT_VERSION, homes }, null, 2);
+/**
+ * Backup files: a copy of the data you entered, to restore later. Three scopes:
+ * - `all`: personal data, sale and every home (restoring replaces everything);
+ * - `home`: one home with its offers (restoring adds it);
+ * - `offer`: one offer, wrapped in its home (restoring adds it to the active home).
+ * Files from version 1 hold only homes and restore as `home`.
+ */
+export const EXPORT_VERSION = 2;
+export type BackupScope = 'all' | 'home' | 'offer';
 
-/** Homes from an exported file, or null if it isn't one. */
-/** Bigger import files are refused: a full export (all homes and offers) is far smaller. */
+export interface Backup {
+  scope: BackupScope;
+  /** Personal data and sale, only in an `all` backup. */
+  shared: ShareableInputs | null;
+  homes: SavedHome[];
+}
+
+export const exportBackup = (scope: BackupScope, homes: SavedHome[], shared?: ShareableInputs) =>
+  JSON.stringify({ app: 'hipotekkie', version: EXPORT_VERSION, scope, ...(scope === 'all' ? { shared } : {}), homes }, null, 2);
+
+/** Bigger backup files are refused: a full backup (all homes and offers) is far smaller. */
 export const MAX_EXPORT_CHARS = 5_000_000;
 
-export function parseExport(text: string, shared: ShareableInputs): SavedHome[] | null {
+/** A backup from untrusted text, or null if it isn't one. */
+export function parseBackup(text: string, current: ShareableInputs): Backup | null {
   if (text.length > MAX_EXPORT_CHARS) return null;
   try {
     const data: unknown = JSON.parse(text, (_k, v: unknown) => (v === null ? NaN : v));
     if (!isObject(data) || data.app !== 'hipotekkie') return null;
-    return sanitizeHomes(data.homes, shared);
+    const scope: BackupScope = data.scope === 'all' || data.scope === 'offer' ? data.scope : 'home';
+    const shared = scope === 'all' ? sanitizeInputs(data.shared) : null;
+    return { scope, shared, homes: sanitizeHomes(data.homes, shared ?? current) };
   } catch {
     return null;
   }
+}
+
+/** File name for a backup: scope, name and date, e.g. `hipotekkie-vivienda-piso-centro-2026-12-10.json`. */
+export function backupFileName(scope: BackupScope, name = '', date = new Date()): string {
+  const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const label = { all: 'copia-completa', home: 'vivienda', offer: 'oferta' }[scope];
+  return ['hipotekkie', label, slug, date.toISOString().slice(0, 10)].filter(Boolean).join('-') + '.json';
 }
 
 const HOME_PARAM = 'h';
