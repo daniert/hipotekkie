@@ -6,7 +6,17 @@ Calculadora de hipotecas para España. Te dice **cuánto pagarás al mes**, **cu
 
 ![Hipotekkie en escritorio](docs/screenshots/desktop.png)
 
-Los resultados se recalculan al momento mientras escribes. No hay servidor ni registro: todo se calcula en tu navegador.
+Los resultados se recalculan al momento mientras escribes.
+
+### Por qué Hipotekkie
+
+Nace para ayudar a quien busca casa: elegir la oferta, saber si puede pagarla y conocer los consejos que el banco o la inmobiliaria no te van a dar. Es gratis y sin ánimo de lucro: un aporte, sin más.
+
+- **Código abierto**: puedes ver cómo calcula cada cifra.
+- **Tus datos son solo tuyos**: se guardan en tu navegador y no se envían a ningún sitio. Sin registro.
+- **Te los llevas cuando quieras**: copia de seguridad de todo, de una vivienda o de una oferta, para restaurarla en otro navegador.
+- **Sin servidor ni terceros**: una vez cargada, la página no envía nada a ningún servidor ni carga código de terceros.
+- **Sin anuncios ni rastreo**: nadie mide lo que haces.
 
 > Los cálculos son orientativos: no son asesoramiento financiero ni fiscal y no sustituyen a la oferta vinculante (FEIN) de un banco.
 

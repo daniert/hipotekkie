@@ -15,8 +15,19 @@ import { PwaPrompts } from './components/PwaPrompts';
 import { ScenariosBar } from './components/scenarios/ScenariosBar';
 import { Tabs } from './components/ui/Tabs';
 import { useViewStore } from './store/view-store';
+import { REPO_URL } from './components/support/links';
 
 const COPIED_MS = 4000;
+
+/** What sets it apart from other mortgage calculators, in plain words. */
+const OPEN_SOURCE = 'Código abierto';
+const PROMISES = [
+  OPEN_SOURCE,
+  'Tus datos no salen de tu navegador',
+  'Te los llevas con una copia de seguridad',
+  'Nada se envía a servidores ni a terceros',
+  'Sin anuncios ni rastreo',
+];
 
 export const App = () => {
   const resetAll = useMortgageStore(s => s.resetAll);
@@ -74,8 +85,16 @@ export const App = () => {
           </div>
           <p className="mt-3 max-w-2xl text-[15px] text-muted">
             Calcula tu cuota, cuánto dinero necesitas ahorrado y si el banco te daría la hipoteca, con los impuestos de tu
-            comunidad. Cambia el ejemplo por tus datos: todo se calcula al momento y se queda en tu navegador.
+            comunidad. Cambia el ejemplo por tus datos: todo se calcula al momento.
           </p>
+          <ul aria-label="Ventajas" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">
+            {PROMISES.map(p => (
+              <li key={p} className="flex items-center gap-1.5">
+                <Icon d={ICONS.check} className="size-4 shrink-0 text-ok" />
+                {p === OPEN_SOURCE ? <a href={REPO_URL} target="_blank" rel="noreferrer">{p}</a> : p}
+              </li>
+            ))}
+          </ul>
           <p id="share-note" role="status" className="mt-2 text-sm font-medium text-ok empty:hidden">
             {copied ? 'Enlace copiado. Incluye tus datos (ingresos, edad, ahorros): compártelo solo con quien quieras.' : ''}
           </p>
