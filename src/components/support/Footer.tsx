@@ -4,8 +4,12 @@ import { ISSUES_URL, REPO_URL } from './links';
 
 export const Footer = () => (
   <footer className="mt-10 border-t border-line pt-6 pb-4 text-[13px] leading-relaxed text-muted">
+    <p className="mb-2 text-fg">
+      Hecha para ayudarte a elegir casa y oferta, saber si puedes pagarla y conocer los trucos que el banco o la inmobiliaria
+      no te van a contar. Gratis y sin ánimo de lucro.
+    </p>
     <p>
-      Herramienta informativa y gratuita. Los resultados son estimaciones: no son asesoramiento financiero ni fiscal, ni una
+      Herramienta informativa. Los resultados son estimaciones: no son asesoramiento financiero ni fiscal, ni una
       oferta vinculante. Los impuestos usan tipos generales, sin todas las reducciones autonómicas. Confirma las condiciones con
       tu banco y los impuestos con una gestoría o con tu comunidad autónoma.
     </p>
