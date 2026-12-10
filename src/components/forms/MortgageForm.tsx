@@ -54,8 +54,8 @@ export const MortgageForm = () => {
   };
 
   return (
-    <Card title="La vivienda y la hipoteca" subtitle="Qué compras, cuánto pides al banco y en qué condiciones" icon={ICONS.home}>
-      <FeinImport />
+    <div className="space-y-6">
+    <Card title="La vivienda" subtitle="Qué compras: precio, tipo de vivienda y forma de adquirirla" icon={ICONS.home}>
       <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 md:grid-cols-2">
         <NumberField
           label="Precio de la vivienda"
@@ -67,6 +67,72 @@ export const MortgageForm = () => {
           help="Precio de compraventa, sin impuestos."
         />
 
+        <div>
+          <Segmented
+            legend="Tipo de vivienda"
+            value={isNewProperty ? 'new' : 'used'}
+            options={PROPERTY_OPTIONS}
+            onChange={v => setIsNewProperty(v === 'new')}
+          />
+          <p className="field-help">
+            {isNewProperty
+              ? `Pagas ${vatLabel} (${formatPercent(vat, 1)}) y AJD (${formatPercent(ajd, 2)}) en ${region.name}.`
+              : `Pagas el ITP de ${region.name}.`}
+          </p>
+        </div>
+
+        <SelectField
+          label="Tipo de adquisición"
+          value={mortgageData.acquisitionType}
+          options={optionsOf(ACQUISITION_TYPES)}
+          onChange={acquisitionType => setMortgageData({ acquisitionType })}
+        />
+        {mortgageData.acquisitionType === 'rentToOwn' && (
+          <NumberField
+            label="Rentas que te descuentan del precio"
+            unit="€"
+            max={LIMITS.MAX_AMOUNT}
+            value={mortgageData.rentCredit}
+            onChange={v => setMortgageData({ rentCredit: v ?? 0 })}
+            help="La parte del alquiler pagado que el contrato descuenta al comprar."
+          />
+        )}
+
+        <div className="grid gap-3 md:col-span-2 md:grid-cols-2">
+          {isNewProperty && protectedVat !== undefined && (
+            <label className="tile">
+              <input
+                type="checkbox"
+                checked={mortgageData.isProtectedHousing}
+                onChange={e => setMortgageData({ isProtectedHousing: e.target.checked })}
+              />
+              <span>
+                <span className="block text-sm font-medium">Vivienda protegida (VPO)</span>
+                <span className="block text-[13px] text-muted">{vatLabel} reducido del {formatPercent(protectedVat, 1)}.</span>
+              </span>
+            </label>
+          )}
+          <label className="tile">
+            <input
+              type="checkbox"
+              checked={mortgageData.isSecondHome}
+              onChange={e => setMortgageData({ isSecondHome: e.target.checked })}
+            />
+            <span>
+              <span className="block text-sm font-medium">Segunda vivienda o inversión</span>
+              <span className="block text-[13px] text-muted">
+                Los bancos suelen financiar como máximo el {DEFAULT_VALUES.MAX_LTV_SECOND_HOME} %.
+              </span>
+            </span>
+          </label>
+        </div>
+
+      </div>
+    </Card>
+
+    <Card title="El préstamo hipotecario" subtitle="Cuánto pides al banco y en qué condiciones" icon={ICONS.receipt}>
+      <FeinImport />
+      <div className="grid grid-cols-1 items-start gap-x-6 gap-y-5 md:grid-cols-2">
         <div>
           <NumberField
             label="Importe del préstamo"
@@ -102,20 +168,6 @@ export const MortgageForm = () => {
           </div>
         </div>
 
-        <div>
-          <Segmented
-            legend="Tipo de vivienda"
-            value={isNewProperty ? 'new' : 'used'}
-            options={PROPERTY_OPTIONS}
-            onChange={v => setIsNewProperty(v === 'new')}
-          />
-          <p className="field-help">
-            {isNewProperty
-              ? `Pagas ${vatLabel} (${formatPercent(vat, 1)}) y AJD (${formatPercent(ajd, 2)}) en ${region.name}.`
-              : `Pagas el ITP de ${region.name}.`}
-          </p>
-        </div>
-
         <NumberField
           label="Plazo"
           unit="años"
@@ -126,52 +178,6 @@ export const MortgageForm = () => {
           error={termError}
           help="Lo habitual es entre 20 y 30 años. A más plazo, menos cuota pero más intereses."
         />
-
-        <div className="grid gap-3 md:col-span-2 md:grid-cols-2">
-          {isNewProperty && protectedVat !== undefined && (
-            <label className="tile">
-              <input
-                type="checkbox"
-                checked={mortgageData.isProtectedHousing}
-                onChange={e => setMortgageData({ isProtectedHousing: e.target.checked })}
-              />
-              <span>
-                <span className="block text-sm font-medium">Vivienda protegida (VPO)</span>
-                <span className="block text-[13px] text-muted">{vatLabel} reducido del {formatPercent(protectedVat, 1)}.</span>
-              </span>
-            </label>
-          )}
-          <label className="tile">
-            <input
-              type="checkbox"
-              checked={mortgageData.isSecondHome}
-              onChange={e => setMortgageData({ isSecondHome: e.target.checked })}
-            />
-            <span>
-              <span className="block text-sm font-medium">Segunda vivienda o inversión</span>
-              <span className="block text-[13px] text-muted">
-                Los bancos suelen financiar como máximo el {DEFAULT_VALUES.MAX_LTV_SECOND_HOME} %.
-              </span>
-            </span>
-          </label>
-        </div>
-
-        <SelectField
-          label="Tipo de adquisición"
-          value={mortgageData.acquisitionType}
-          options={optionsOf(ACQUISITION_TYPES)}
-          onChange={acquisitionType => setMortgageData({ acquisitionType })}
-        />
-        {mortgageData.acquisitionType === 'rentToOwn' && (
-          <NumberField
-            label="Rentas que te descuentan del precio"
-            unit="€"
-            max={LIMITS.MAX_AMOUNT}
-            value={mortgageData.rentCredit}
-            onChange={v => setMortgageData({ rentCredit: v ?? 0 })}
-            help="La parte del alquiler pagado que el contrato descuenta al comprar."
-          />
-        )}
 
         <div className="md:col-span-2">
           <Segmented legend="Tipo de interés" value={type} options={TYPE_OPTIONS} onChange={interestType => setMortgageData({ interestType })} />
@@ -279,5 +285,6 @@ export const MortgageForm = () => {
         </div>
       </details>
     </Card>
+    </div>
   );
 };

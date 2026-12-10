@@ -2,7 +2,7 @@ import { test, expect } from './fixtures';
 
 test('las secciones van en pestañas y se puede ver todo en una página', async ({ page, isMobile }) => {
   const form = page.getByRole('tablist', { name: 'Secciones del formulario' });
-  await expect(form.getByRole('tab', { name: 'Vivienda e hipoteca' })).toHaveAttribute('aria-selected', 'true');
+  await expect(form.getByRole('tab', { name: 'Vivienda y préstamo' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByLabel('Precio de la vivienda', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeHidden();
 
@@ -32,7 +32,7 @@ test('«Ir al dato que falta» abre la pestaña del campo', async ({ page }) => 
   const age = page.getByLabel('Edad', { exact: true }).first();
   await age.fill('');
   await age.press('Tab');
-  await page.getByRole('tab', { name: 'Vivienda e hipoteca' }).click();
+  await page.getByRole('tab', { name: 'Vivienda y préstamo' }).click();
   await page.getByRole('button', { name: 'Ir al dato que falta' }).click();
   await expect(age).toBeFocused();
 });

@@ -89,7 +89,7 @@ export const App = () => {
               label="Secciones del formulario"
               storageKey="form-tab"
               items={[
-                { id: 'mortgage', label: 'Vivienda e hipoteca', content: <MortgageForm /> },
+                { id: 'mortgage', label: 'Vivienda y préstamo', content: <MortgageForm /> },
                 { id: 'personal', label: 'Tus datos', content: <PersonalDataForm /> },
                 { id: 'costs', label: 'Otros gastos', content: <OptionalCostsForm /> },
                 { id: 'sale', label: 'Venta', content: <SaleForm /> },
