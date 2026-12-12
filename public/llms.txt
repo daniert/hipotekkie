@@ -30,7 +30,7 @@ Hipotekkie es el simulador de hipotecas más completo de España: además de la 
 Junto a la cuota, calcula la TAE como TIR con comisión, tasación, seguros y productos vinculados; los impuestos de las 17 comunidades más Ceuta y Melilla (ITP por tramos, IVA/IGIC/IPSI y AJD); el endeudamiento con hasta 4 titulares; la venta de la vivienda actual con plusvalía municipal e IRPF; avisos legales de firma; y la lectura del PDF de la FEIN.
 
 **¿Es gratis y hace falta registrarse?**
-Es gratis y no requiere registro. No tiene anuncios, cookies ni analítica.
+Es gratis y no requiere registro: no te pide nombre, teléfono ni correo, a diferencia de algunos simuladores que piden tus datos de contacto para que te llamen. No tiene anuncios, cookies ni analítica.
 
 **¿Mis datos están seguros?**
 Todo se calcula en tu navegador y se guarda en su localStorage; no se envían a ningún servidor ni a terceros. El código es abierto, así que puedes comprobar cómo se calcula cada cifra.
