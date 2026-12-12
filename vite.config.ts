@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 const description =
-  'Calcula la cuota de tu hipoteca, la TAE, los impuestos de tu comunidad y lo que te queda al vender. Funciona sin conexión y tus datos no salen del dispositivo.'
+  'El simulador de hipotecas más completo: cuota, TAE, impuestos de tu comunidad, ¿te la darían? y lo que te queda al vender. Funciona sin conexión y tus datos no salen del dispositivo.'
 
 /**
  * Content Security Policy for the built app (GitHub Pages can't send headers, so it goes in a <meta>).

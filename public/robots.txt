@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://daniert.github.io/hipotekkie/sitemap.xml
