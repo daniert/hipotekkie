@@ -1,6 +1,7 @@
 {
   "name": "hipotekkie",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "version": "0.0.0",
   "description": "Calculadora de hipotecas para España: cuota, TAE, impuestos por comunidad autónoma y gastos.",
   "type": "module",

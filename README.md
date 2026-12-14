@@ -148,3 +148,11 @@ TypeScript 7 (el compilador nativo, paquete `typescript7`) hace la comprobación
 ### Despliegue
 
 Cada push a `main` pasa la CI (`check` y e2e) y, si va bien, `.github/workflows/deploy.yml` construye la app y la publica en GitHub Pages. La URL canónica es <https://daniert.github.io/hipotekkie/>.
+
+### Licencia
+
+[GNU AGPL-3.0](LICENSE): puedes usar, modificar y distribuir el código, también con fines comerciales, pero cualquier derivado (incluido el que se ofrece como servicio web) debe publicarse bajo la misma licencia y con su código fuente. El nombre y el logo «Hipotekkie» no están cubiertos por la licencia y están reservados: consulta [TRADEMARK.md](TRADEMARK.md).
+
+### Contribuciones
+
+Copyright (c) 2026 Daniel Rivas. Este proyecto no acepta contribuciones de código externas (pull requests); así el autor sigue siendo el único titular de los derechos. Los fallos y sugerencias se pueden comunicar abriendo un issue.
