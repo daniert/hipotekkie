@@ -67,8 +67,8 @@ export const CostDetails = ({ result, mortgageData, region, isNewProperty }: Pro
             ) : (
               <Row
                 label={
-                  <LabelWithTip term="los gastos de la hipoteca" tip="Desde 2019 (Ley 5/2019) el banco paga la notaría, el registro, la gestoría y el AJD de la escritura de la hipoteca. Si el tuyo no lo hace, escribe esos importes en «Otros gastos».">
-                    Notaría, registro, gestoría y AJD de la hipoteca
+                  <LabelWithTip term="los gastos de la hipoteca" tip="Desde 2019 (Ley 5/2019) el banco paga la escritura de la hipoteca, su inscripción, su tramitación y el AJD. Si el tuyo no lo hace, escribe esos importes en «Otros gastos».">
+                    Gastos de la escritura de la hipoteca
                   </LabelWithTip>
                 }
                 value="Los paga el banco"
