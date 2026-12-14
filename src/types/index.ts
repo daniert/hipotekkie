@@ -106,6 +106,10 @@ export interface MandatoryCosts {
   notaryFees: number;
   registryFees: number;
   managementFees: number;
+  /** Mortgage deed costs: the bank pays them since 2019, so they are 0 unless the user enters them. */
+  mortgageNotaryFees: number;
+  mortgageRegistryFees: number;
+  mortgageManagementFees: number;
   homeInsurance: number;
   lifeInsurance: number;
   appraisalCost: number;

@@ -15,6 +15,7 @@ export const CostDetails = ({ result, mortgageData, region, isNewProperty }: Pro
   const { propertyPrice: price, termYears: term, loanAmount } = mortgageData;
   const { vatLabel } = region.newProperty;
   const vatRate = mortgageData.isProtectedHousing ? region.newProperty.protectedVat ?? region.newProperty.vat : region.newProperty.vat;
+  const mortgageDeed = costs.mortgageNotaryFees + costs.mortgageRegistryFees + costs.mortgageManagementFees;
   const itpRate = price > 0 ? (costs.propertyTransferTax / price) * 100 : 0;
   return (
     <>
@@ -57,10 +58,26 @@ export const CostDetails = ({ result, mortgageData, region, isNewProperty }: Pro
             <Row label="Registro de la Propiedad" value={formatEuro(costs.registryFees)} />
             {costs.managementFees > 0 && <Row label="Gestoría (opcional)" value={formatEuro(costs.managementFees)} />}
             <Row label="Tasación" value={formatEuro(costs.appraisalCost)} />
+            {mortgageDeed > 0 ? (
+              <>
+                {costs.mortgageNotaryFees > 0 && <Row label="Notaría (escritura de la hipoteca)" value={formatEuro(costs.mortgageNotaryFees)} />}
+                {costs.mortgageRegistryFees > 0 && <Row label="Registro (inscripción de la hipoteca)" value={formatEuro(costs.mortgageRegistryFees)} />}
+                {costs.mortgageManagementFees > 0 && <Row label="Gestoría (hipoteca)" value={formatEuro(costs.mortgageManagementFees)} />}
+              </>
+            ) : (
+              <Row
+                label={
+                  <LabelWithTip term="los gastos de la hipoteca" tip="Desde 2019 (Ley 5/2019) el banco paga la notaría, el registro, la gestoría y el AJD de la escritura de la hipoteca. Si el tuyo no lo hace, escribe esos importes en «Otros gastos».">
+                    Notaría, registro, gestoría y AJD de la hipoteca
+                  </LabelWithTip>
+                }
+                value="Los paga el banco"
+              />
+            )}
           </dl>
           <p className="mt-2 text-[13px] leading-snug text-muted">
-            Notaría, registro y tasación son estimaciones si no has puesto tu presupuesto. Desde 2019 (Ley 5/2019) el banco paga
-            la notaría, el registro, la gestoría y el AJD de la hipoteca; tú pagas la tasación y los gastos de la compra.
+            Notaría y registro son los de la escritura de compraventa, y con la tasación son estimaciones si no has puesto tu
+            presupuesto. Los de la escritura de la hipoteca solo se suman si los has escrito: desde 2019 (Ley 5/2019) los paga el banco.
           </p>
         </div>
       </details>

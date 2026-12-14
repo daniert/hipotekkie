@@ -4,6 +4,7 @@ import {
   calculateAffordability,
   calculateEffectiveInterestRate,
   calculateMandatoryCosts,
+  sumUpfrontMandatoryCosts,
   calculateMonthlyPayment,
   calculateMortgage,
   calculateOptionalCosts,
@@ -149,6 +150,13 @@ describe('calculateTransferTax', () => {
 });
 
 describe('calculateMandatoryCosts', () => {
+  it('adds mortgage deed costs only when the user enters them', () => {
+    const base = calculateMandatoryCosts(300000, 240000, 'madrid');
+    const own = calculateMandatoryCosts(300000, 240000, 'madrid', { overrides: { mortgageNotaryFees: 700, mortgageRegistryFees: 300 } });
+    expect(base.mortgageNotaryFees + base.mortgageRegistryFees + base.mortgageManagementFees).toBe(0);
+    expect(sumUpfrontMandatoryCosts(own) - sumUpfrontMandatoryCosts(base)).toBe(1000);
+  });
+
   it('estimates a resale purchase in Madrid (purchase gestoría optional: 0 by default)', () => {
     expect(calculateMandatoryCosts(300000, 240000, 'madrid')).toEqual({
       propertyTransferTax: 18000, // 6 %
@@ -157,6 +165,9 @@ describe('calculateMandatoryCosts', () => {
       notaryFees: 950, // 500 + 3 × 150
       registryFees: 540, // 300 + 3 × 80
       managementFees: 0,
+      mortgageNotaryFees: 0,
+      mortgageRegistryFees: 0,
+      mortgageManagementFees: 0,
       homeInsurance: 240, // 0.08 % of the price
       lifeInsurance: 360, // 0.15 % of the loan
       appraisalCost: 350,

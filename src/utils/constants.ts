@@ -82,7 +82,7 @@ export const INTEREST_TYPE_LABELS: Record<InterestType, string> = { fixed: 'Fija
 export const COMPARISON_TERMS = [15, 20, 25, 30, 35] as const;
 
 /** Purchase costs the user can replace with their own figure. */
-export const COST_OVERRIDE_KEYS = ['notaryFees', 'registryFees', 'managementFees', 'appraisalCost', 'homeInsurance', 'lifeInsurance'] as const;
+export const COST_OVERRIDE_KEYS = ['notaryFees', 'registryFees', 'managementFees', 'mortgageNotaryFees', 'mortgageRegistryFees', 'mortgageManagementFees', 'appraisalCost', 'homeInsurance', 'lifeInsurance'] as const;
 
 /** Typical linked products, with an orientative rate cut and yearly cost (late 2026 offers). */
 export const LINKED_PRODUCT_PRESETS = {

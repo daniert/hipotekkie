@@ -228,6 +228,10 @@ export function calculateMandatoryCosts(
     notaryFees: withOverride('notaryFees', notaryFees),
     registryFees: withOverride('registryFees', registryFees),
     managementFees: withOverride('managementFees', DEFAULT_VALUES.MANAGEMENT_FEES),
+    // The bank pays the mortgage deed (Ley 5/2019): 0 unless the user says otherwise.
+    mortgageNotaryFees: withOverride('mortgageNotaryFees', 0),
+    mortgageRegistryFees: withOverride('mortgageRegistryFees', 0),
+    mortgageManagementFees: withOverride('mortgageManagementFees', 0),
     homeInsurance: withOverride('homeInsurance', homeInsurance),
     lifeInsurance: withOverride('lifeInsurance', lifeInsurance),
     appraisalCost: withOverride('appraisalCost', DEFAULT_VALUES.APPRAISAL_COST),
@@ -236,7 +240,8 @@ export function calculateMandatoryCosts(
 
 /** One-off costs paid at signing (insurance premiums are yearly and excluded). */
 export function sumUpfrontMandatoryCosts(costs: MandatoryCosts): number {
-  return costs.propertyTransferTax + costs.vat + costs.ajd + costs.notaryFees + costs.registryFees + costs.managementFees + costs.appraisalCost;
+  return costs.propertyTransferTax + costs.vat + costs.ajd + costs.notaryFees + costs.registryFees + costs.managementFees +
+    costs.mortgageNotaryFees + costs.mortgageRegistryFees + costs.mortgageManagementFees + costs.appraisalCost;
 }
 
 export function calculateOptionalCosts(customCosts: Partial<OptionalCosts> = {}): OptionalCosts {

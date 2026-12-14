@@ -13,9 +13,12 @@ const AGENCY_PRESETS = [3, 4, 5];
 const OPTIONAL_KEYS: (keyof OptionalCosts)[] = ['realEstateCommission', 'mediationFees', 'renovationCosts', 'movingCosts', 'utilityChanges'];
 
 const OWN_COSTS: { key: CostOverrideKey; label: string; help: string; unit: string }[] = [
-  { key: 'notaryFees', label: 'Notaría', help: 'Escritura de compraventa.', unit: '€' },
-  { key: 'registryFees', label: 'Registro de la Propiedad', help: 'Inscripción de la compra.', unit: '€' },
+  { key: 'notaryFees', label: 'Notaría de la compraventa', help: 'Escritura de compra.', unit: '€' },
+  { key: 'registryFees', label: 'Registro de la compraventa', help: 'Inscripción de la compra.', unit: '€' },
   { key: 'managementFees', label: 'Gestoría', help: 'Tramita los impuestos y la inscripción de la compra. Es opcional: puedes hacerlo tú.', unit: '€' },
+  { key: 'mortgageNotaryFees', label: 'Notaría de la hipoteca', help: 'Escritura del préstamo. La paga el banco: rellénalo solo si te la cobra a ti.', unit: '€' },
+  { key: 'mortgageRegistryFees', label: 'Registro de la hipoteca', help: 'Inscripción del préstamo. La paga el banco: rellénalo solo si te la cobra a ti.', unit: '€' },
+  { key: 'mortgageManagementFees', label: 'Gestoría de la hipoteca', help: 'La paga el banco: rellénalo solo si te la cobra a ti.', unit: '€' },
   { key: 'appraisalCost', label: 'Tasación', help: 'La pide el banco y la pagas tú. Entra en la TAE.', unit: '€' },
   { key: 'homeInsurance', label: 'Seguro de hogar', help: 'Prima anual. Entra en la TAE si el banco lo exige o lo bonifica.', unit: '€/año' },
   { key: 'lifeInsurance', label: 'Seguro de vida', help: 'Prima anual. Entra en la TAE si el banco lo exige o lo bonifica.', unit: '€/año' },
@@ -110,7 +113,7 @@ export const OptionalCostsForm = () => {
       <details className="disclosure mt-6" open={overridesOpen} onToggle={e => setOverridesOpen(e.currentTarget.open)}>
         <summary>
           <span>
-            ¿Ya tienes presupuesto de notaría, tasación o seguros?
+            ¿Ya tienes presupuesto de notaría, registro, tasación o seguros?
             {ownCount > 0 && <span className="font-normal text-muted"> ({ownCount} con tu importe)</span>}
           </span>
         </summary>
@@ -126,7 +129,7 @@ export const OptionalCostsForm = () => {
                 unit={unit}
                 max={LIMITS.MAX_AMOUNT}
                 value={costOverrides[key]}
-                placeholder={`Estimado: ${formatEuro(estimates[key])}`}
+                placeholder={`${estimates[key] > 0 || !key.startsWith('mortgage') ? `Estimado: ${formatEuro(estimates[key])}` : 'Lo paga el banco: 0 €'}`}
                 onChange={v => setCostOverride(key, v)}
                 help={help}
               />
