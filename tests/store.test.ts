@@ -358,3 +358,40 @@ describe('homes and offers', () => {
     expect(state().saleData.salePrice).toBe(321000);
   });
 });
+
+describe('demo', () => {
+  it('shows a full example and gives the user data back untouched', () => {
+    state().setMortgageData({ propertyPrice: 123456 });
+    state().setPersonalData({ savings: 999 });
+    const before = JSON.stringify(selectInputs(state()));
+    state().startDemo();
+    expect(state().demoBackup).not.toBeNull();
+    expect(state().homes).toHaveLength(1);
+    expect(state().homes[0]?.offers).toHaveLength(3);
+    expect(state().mortgageData.propertyPrice).toBe(285000);
+    expect(selectResults(state()).result).not.toBeNull();
+    expect(selectResults(state()).verdict).not.toBeNull();
+    state().setMortgageData({ termYears: 20 }); // editing the demo must not leak
+    state().exitDemo();
+    expect(state().demoBackup).toBeNull();
+    expect(state().homes).toEqual([]);
+    expect(JSON.stringify(selectInputs(state()))).toBe(before);
+  });
+
+  it('never saves the example to storage', () => {
+    state().setMortgageData({ propertyPrice: 123456 });
+    state().startDemo();
+    state().setMortgageData({ termYears: 20 });
+    const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { state: { mortgageData: { propertyPrice: number }; homes: unknown[] } };
+    expect(saved.state.mortgageData.propertyPrice).toBe(123456);
+    expect(saved.state.homes).toEqual([]);
+  });
+
+  it('"start over" leaves the demo instead of wiping the user data', () => {
+    state().setMortgageData({ propertyPrice: 123456 });
+    state().startDemo();
+    state().resetAll();
+    expect(state().demoBackup).toBeNull();
+    expect(state().mortgageData.propertyPrice).toBe(123456);
+  });
+});

@@ -49,7 +49,12 @@ export const App = () => {
     }
   };
 
+  const demoOn = useMortgageStore(s => s.demoBackup !== null);
+  const startDemo = useMortgageStore(s => s.startDemo);
+  const exitDemo = useMortgageStore(s => s.exitDemo);
+
   const handleReset = () => {
+    if (demoOn) return exitDemo();
     if (window.confirm('¿Borrar todos tus datos y volver al ejemplo?')) resetAll();
   };
 
@@ -86,6 +91,15 @@ export const App = () => {
           <p className="mt-3 max-w-2xl text-[15px] text-muted">
             Calcula tu cuota, cuánto dinero necesitas ahorrado y si el banco te daría la hipoteca, con los impuestos de tu
             comunidad. Cambia el ejemplo por tus datos: todo se calcula al momento.
+            {!demoOn && (
+              <>
+                {' '}
+                <button type="button" className="font-medium text-accent underline underline-offset-2 hover:text-accent-strong" onClick={startDemo}>
+                  Ver una simulación de demostración
+                </button>
+                .
+              </>
+            )}
           </p>
           <ul aria-label="Ventajas" className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">
             {PROMISES.map(p => (
@@ -134,6 +148,15 @@ export const App = () => {
 
         <Footer />
       </div>
+      {demoOn && (
+        <>
+          {/* Soft glow around the viewport edge: the page is showing example data. */}
+          <div aria-hidden className="pointer-events-none fixed inset-0 z-20 shadow-[inset_0_0_90px_8px_color-mix(in_oklab,var(--color-warn)_35%,transparent)] print:hidden" />
+          <button type="button" className="btn fixed top-3 left-1/2 z-40 -translate-x-1/2 border border-warn bg-warn-soft text-warn shadow-md print:hidden" onClick={exitDemo}>
+            Salir de la demostración
+          </button>
+        </>
+      )}
       <MobileSummaryBar />
       <PwaPrompts />
     </div>

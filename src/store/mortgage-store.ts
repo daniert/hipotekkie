@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { useShallow } from 'zustand/react/shallow';
 import type { Applicant, CostOverrideKey, LinkedProduct, LinkedProductKind, MortgageData, OptionalCosts, PersonalData, SaleData, ShareableInputs } from '../types';
 import { DEFAULT_VALUES, LIMITS } from '../utils/constants';
+import { buildDemo } from '../utils/demo';
 import { defaultInputs, newApplicant, newLinkedProduct, withProductTotals } from '../utils/defaults';
 import { reviveNaN, sanitizeInputs } from '../utils/share';
 import { computeResults, type Results } from '../utils/results';
@@ -61,9 +62,18 @@ interface MortgageActions {
   restoreAll: (shared: ShareableInputs, homes: SavedHome[]) => void;
   /** Writes the live inputs into the active home and offer (called after every change). */
   syncActive: () => void;
+  /** Swaps in an example simulation, keeping the user's own data aside (and out of storage) until `exitDemo`. */
+  startDemo: () => void;
+  exitDemo: () => void;
 }
 
-export type MortgageStore = MortgageState & ScenarioState & MortgageActions;
+/** The user's own data while the demo is on. */
+type Backup = MortgageState & ScenarioState;
+interface DemoState {
+  demoBackup: Backup | null;
+}
+
+export type MortgageStore = MortgageState & ScenarioState & DemoState & MortgageActions;
 
 const ratioOf = ({ propertyPrice, loanAmount }: MortgageData, fallback = 0) =>
   isPositive(propertyPrice) && isPositive(loanAmount) ? loanAmount / propertyPrice : fallback;
@@ -83,6 +93,27 @@ export const useMortgageStore = create<MortgageStore>()(
       homes: [],
       activeHomeId: null,
       activeOfferId: null,
+      demoBackup: null,
+
+      startDemo: () => {
+        const s = get();
+        if (s.demoBackup) return;
+        const demo = buildDemo();
+        const { loanRatio, homes, activeHomeId, activeOfferId } = s;
+        set({
+          ...stateFrom(demo.inputs),
+          homes: demo.homes,
+          activeHomeId: demo.activeHomeId,
+          activeOfferId: demo.activeOfferId,
+          demoBackup: { ...selectInputs(s), loanRatio, homes, activeHomeId, activeOfferId },
+        });
+      },
+      exitDemo: () => {
+        const backup = get().demoBackup;
+        if (!backup) return;
+        const { loanRatio, homes, activeHomeId, activeOfferId, ...inputs } = backup;
+        set({ ...inputs, loanRatio, homes, activeHomeId, activeOfferId, demoBackup: null });
+      },
 
       addHome: () => {
         const { homes } = get();
@@ -253,19 +284,27 @@ export const useMortgageStore = create<MortgageStore>()(
       },
 
       // Back to the example; saved homes stay, but the screen no longer edits any of them.
-      resetAll: () => set({ ...stateFrom(defaultInputs()), activeHomeId: null, activeOfferId: null }),
+      // During the demo it just leaves it.
+      resetAll: () => {
+        if (get().demoBackup) return get().exitDemo();
+        set({ ...stateFrom(defaultInputs()), activeHomeId: null, activeOfferId: null });
+      },
     }),
     {
       name: 'hipotekkie-v1',
-      partialize: (s): MortgageState & ScenarioState & { euriborDefault: number } => ({
-        ...selectInputs(s),
-        loanRatio: s.loanRatio,
-        homes: s.homes,
-        activeHomeId: s.activeHomeId,
-        activeOfferId: s.activeOfferId,
-        // Default Euribor when saved: lets us refresh it if the user never changed it.
-        euriborDefault: DEFAULT_VALUES.EURIBOR_12M,
-      }),
+      // While the demo is on, what gets saved is the user's own data, never the example.
+      partialize: (state): MortgageState & ScenarioState & { euriborDefault: number } => {
+        const s: Backup = state.demoBackup ?? state;
+        return {
+          ...selectInputs(s),
+          loanRatio: s.loanRatio,
+          homes: s.homes,
+          activeHomeId: s.activeHomeId,
+          activeOfferId: s.activeOfferId,
+          // Default Euribor when saved: lets us refresh it if the user never changed it.
+          euriborDefault: DEFAULT_VALUES.EURIBOR_12M,
+        };
+      },
       // Saved data goes through the same sanitiser as shared links (old field names, NaN, bad values).
       merge: (persisted, current) => {
         const saved: unknown = JSON.parse(JSON.stringify(persisted ?? {}), reviveNaN);
@@ -278,12 +317,12 @@ export const useMortgageStore = create<MortgageStore>()(
         const home = homes.find(h => h.id === activeHomeId);
         const offer = home?.offers.find(o => o.id === activeOfferId);
         return {
-          ...current,
-          ...inputs,
-          homes,
-          activeHomeId: home && offer ? home.id : null,
-          activeOfferId: home && offer ? offer.id : null,
-          loanRatio: isFiniteNumber(loanRatio) && loanRatio > 0 ? loanRatio : ratioOf(inputs.mortgageData),
+            ...current,
+            ...inputs,
+            homes,
+            activeHomeId: home && offer ? home.id : null,
+            activeOfferId: home && offer ? offer.id : null,
+            loanRatio: isFiniteNumber(loanRatio) && loanRatio > 0 ? loanRatio : ratioOf(inputs.mortgageData),
         };
       },
     }
