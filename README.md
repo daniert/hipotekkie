@@ -112,11 +112,10 @@ También hay un `Makefile` con los mismos comandos (`make help`).
 
 La primera vez, antes de los e2e: `pnpm exec playwright install chromium`. Playwright arranca su propio servidor de Vite en un puerto derivado de la carpeta del proyecto (se puede fijar con `E2E_PORT`).
 
-### Contribuir
+### Desarrollo
 
-- Trabaja en una rama y abre un pull request contra `main`.
 - Mensajes de commit con [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat:`, `fix:`, `test:`, `docs:`…).
-- Antes del PR, ejecuta `pnpm check` y `pnpm test:e2e`. La CI ejecuta lo mismo en cada PR (`.github/workflows/ci.yml`).
+- Antes de subir cambios, ejecuta `pnpm check` y `pnpm test:e2e`. La CI ejecuta lo mismo (`.github/workflows/ci.yml`).
 - Código y comentarios en inglés; textos de la interfaz y documentación en español.
 
 ### Estructura
