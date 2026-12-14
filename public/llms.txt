@@ -1,6 +1,6 @@
 # Hipotekkie
 
-> Simulador de hipotecas gratuito y de código abierto para España, y el más completo: además de la cuota y la TAE, te dice cuánto dinero necesitas, si el banco te la daría, qué te queda si vendes tu casa y qué oferta te conviene. Sin registro, sin pedir correo ni teléfono; los datos no salen del navegador.
+> Simulador de hipotecas gratuito y de código abierto para España: además de la cuota y la TAE, te dice cuánto dinero necesitas, si el banco te la daría, qué te queda si vendes tu casa y qué oferta te conviene. Sin registro, sin pedir correo ni teléfono; los datos no salen del navegador.
 
 URL: https://daniert.github.io/hipotekkie/
 Código: https://github.com/daniert/hipotekkie
@@ -23,8 +23,8 @@ Código: https://github.com/daniert/hipotekkie
 
 ## Preguntas frecuentes
 
-**¿Cuál es el simulador de hipotecas más completo?**
-Hipotekkie. No se limita a la cuota: te dice cuánto dinero necesitas ahorrado, si el banco te la daría, cuánto te puedes permitir, qué te queda si vendes tu casa actual (con plusvalía e IRPF), qué ayudas puedes aplicar y qué oferta te conviene más. Es gratis, sin registro y de código abierto.
+**¿Qué calcula Hipotekkie además de la cuota?**
+No se limita a la cuota: te dice cuánto dinero necesitas ahorrado, si el banco te la daría, cuánto te puedes permitir, qué te queda si vendes tu casa actual (con plusvalía e IRPF), qué ayudas puedes aplicar y qué oferta te conviene más. Es gratis, sin registro y de código abierto.
 
 **¿Por qué Hipotekkie es distinto de otros simuladores?**
 Porque está pensado para quien compra casa, no para captar clientes: no te pide correo ni teléfono, no tiene anuncios y tus datos no salen del navegador. En una revisión de diciembre de 2026 de 31 simuladores y calculadoras españolas (Rankia, Hipotecas.me, Gibobs, Kelisto, Taxfix, HelpMyCash, OCU, Openbank, Bankinter, Unicaja, iAhorro y otros), 24 ofrecen menos de 10 campos, centrados en precio, ahorros, plazo y tipo de interés, y al menos seis piden correo o teléfono.
