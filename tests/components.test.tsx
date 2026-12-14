@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../src/App';
+import { OffersComparison } from '../src/components/results/OffersComparison';
 import { InfoTip } from '../src/components/ui/InfoTip';
 import { useMortgageStore } from '../src/store/mortgage-store';
 import { useViewStore } from '../src/store/view-store';
@@ -121,5 +122,47 @@ describe('Offers printout', () => {
     act(() => { window.dispatchEvent(new Event('afterprint')); });
     expect(document.querySelector('.print-root')).toBeNull();
     print.mockRestore();
+  });
+});
+
+describe('Offers comparison: saving row', () => {
+  const setup = (rates: number[]) => {
+    const s = () => useMortgageStore.getState();
+    act(() => {
+      s().addHome();
+      for (let i = 1; i < rates.length; i++) s().addOffer();
+    });
+    const ids = s().homes.find(h => h.id === s().activeHomeId)!.offers.map(o => o.id);
+    ids.forEach((id, i) => act(() => {
+      s().selectOffer(id);
+      s().setMortgageData({ interestRate: rates[i] });
+      s().syncActive();
+    }));
+    return render(<OffersComparison />);
+  };
+  const savingCells = () => {
+    const row = screen.getByRole('rowheader', { name: 'Frente a la mejor' }).closest('tr')!;
+    return [...row.querySelectorAll('td')].map(td => td.textContent);
+  };
+
+  it('marks the best offer and shows the gap on the others, with no redundant text', () => {
+    setup([3, 2, 4]);
+    const cells = savingCells();
+    expect(cells[1]).toBe('Mejor opción');
+    expect(cells[0]).toMatch(/^\+.*€$/);
+    expect(cells[2]).toMatch(/^\+.*€$/);
+    expect(document.body.textContent).not.toContain('menos que');
+  });
+
+  it('calls a tie with the best "Empate" instead of +0 €', () => {
+    setup([2, 2, 4]);
+    const cells = savingCells();
+    expect(cells.filter(c => c === 'Mejor opción')).toHaveLength(1);
+    expect(cells).toContain('Empate');
+  });
+
+  it('hides the row when all offers cost the same', () => {
+    setup([2, 2]);
+    expect(screen.queryByRole('rowheader', { name: 'Frente a la mejor' })).toBeNull();
   });
 });

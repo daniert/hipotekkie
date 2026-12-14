@@ -23,7 +23,6 @@ export const OffersComparison = () => {
   if (!deferredHome || deferredHome.offers.length < 2) return null;
   const { rows, best } = compareOffers(shared, deferredHome);
   const bestRow = rows.find(r => r.id === best.totalCost && r.valid);
-  const others = rows.filter(r => r.valid && r.id !== bestRow?.id);
 
   return (
     <section aria-labelledby="offers-title" className="space-y-2">
@@ -52,17 +51,15 @@ export const OffersComparison = () => {
             ))}
             {bestRow && (
               <tr>
-                <th scope="row" className="py-1.5 text-left font-normal text-muted">Ahorro de la mejor</th>
+                <th scope="row" className="py-1.5 text-left font-normal text-muted">Frente a la mejor</th>
                 {rows.map(r => (
                   <td key={r.id} className="px-2 py-1.5 text-right align-top">
                     {r.id === bestRow.id ? (
-                      <span className="font-semibold text-ok">
-                        {others.map(o => (
-                          <span key={o.id} className="block">{formatEuro(o.totalCost - bestRow.totalCost)} <span className="font-normal text-muted">menos que {o.name}</span></span>
-                        ))}
-                      </span>
+                      <span className="font-semibold text-ok">Mejor opción</span>
                     ) : r.valid ? (
-                      <span className="text-muted">+{formatEuro(r.totalCost - bestRow.totalCost)}</span>
+                      <span className="text-muted">
+                        {Math.round(r.totalCost - bestRow.totalCost) === 0 ? 'Empate' : `+${formatEuro(r.totalCost - bestRow.totalCost)}`}
+                      </span>
                     ) : '—'}
                   </td>
                 ))}
